@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>유저 관리</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; }
+    input { padding: 8px; flex: 1; min-width: 0; }
+    button { padding: 8px 16px; cursor: pointer; }
+    li { padding: 6px 0; border-bottom: 1px solid #eee; }
+    #message { color: crimson; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>유저 목록</h1>
+
+  <form id="user-form">
+    <input id="name" placeholder="이름" aria-label="이름" required>
+    <input id="age" type="number" placeholder="나이" aria-label="나이" min="0" required>
+    <button type="submit">유저 등록</button>
+  </form>
+  <p id="message"></p>
+
+  <ul id="user-list"></ul>
+
+  <script>
+    const form = document.getElementById('user-form');
+    const list = document.getElementById('user-list');
+    const message = document.getElementById('message');
+
+    // GET /users 로 목록을 받아 화면을 다시 그림
+    async function loadUsers() {
+      const res = await fetch('/users');
+      const users = await res.json();
+      list.replaceChildren(...users.map(u => {
+        const li = document.createElement('li');
+        // textContent: 입력값을 HTML로 해석하지 않아서 <script> 같은 걸 넣어도 안전
+        li.textContent = `#${u.id} ${u.name} (${u.age}세)`;
+        return li;
+      }));
+    }
+
+    // 등록 버튼 → POST /users
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); // form 기본 동작(페이지 새로고침) 막기
+      message.textContent = '';
+      try {
+        const res = await fetch('/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('name').value,
+            age: Number(document.getElementById('age').value),
+          }),
+        });
+        if (!res.ok) {
+          message.textContent = `등록 실패 (${res.status})`;
+          return;
+        }
+        form.reset();
+        await loadUsers();
+      } catch {
+        message.textContent = '서버에 연결할 수 없어요';
+      }
+    });
+
+    loadUsers().catch(() => { message.textContent = '서버에 연결할 수 없어요'; });
+  </script>
+</body>
+</html>
