@@ -28,14 +28,13 @@ public class UserController {
 
     @GetMapping
     public List<UserResponseDto> findAll() {
-        System.out.println("요청 처리 객체: " + this.hashCode());
-        return store.values().stream().map(UserResponseDto::from).toList();
+        return userService.findAll();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponseDto> findOne(@PathVariable Long id) {
-        User user = store.get(id);
-        return user == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(UserResponseDto.from(user));
+        UserResponseDto user = userService.findOne(id);
+        return user == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(user);
     }
 //    식당으로 비유하면
 //    @RestController: 홀 직원으로 채용
@@ -49,16 +48,13 @@ public class UserController {
 
     @PutMapping("/{id}")
     public ResponseEntity<UserResponseDto> update(@PathVariable Long id, @RequestBody UserRequestDto req) {
-        if (!store.containsKey(id)) return ResponseEntity.notFound().build();
-        User user = new User(id, req.name(), req.age());
-        store.put(id, user);
-        return ResponseEntity.ok(UserResponseDto.from(user));
-    }
+        UserResponseDto user = userService.update(id, req);
+        return user == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(user);
+    } // null이면 404, 성공이면 200
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return store.remove(id) == null
-                ? ResponseEntity.notFound().build()
-                : ResponseEntity.noContent().build();
+        boolean deleted = userService.delete(id);
+        return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 }
