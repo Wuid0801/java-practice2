@@ -1,20 +1,17 @@
 package com.example.demo2.controller;
 // api 요청 응답
 
-import com.example.demo2.domain.User;
 import com.example.demo2.dto.UserRequestDto;
 import com.example.demo2.dto.UserResponseDto;
 import com.example.demo2.service.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 public class UserController {
     private final UserService userService;
 
@@ -22,9 +19,6 @@ public class UserController {
         System.out.println("com.example.demo2.controller.UserController 생성됨");
         this.userService = userService;
     }
-    // DB 대신 메모리에 저장 (서버 재시작하면 사라짐)
-    private final Map<Long, User> store = new ConcurrentHashMap<>();
-    private final AtomicLong seq = new AtomicLong();
 
     @GetMapping
     public List<UserResponseDto> findAll() {
@@ -32,9 +26,8 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDto> findOne(@PathVariable Long id) {
-        UserResponseDto user = userService.findOne(id);
-        return user == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(user);
+    public UserResponseDto findOne(@PathVariable Long id) {
+        return userService.findOne(id);
     }
 //    식당으로 비유하면
 //    @RestController: 홀 직원으로 채용
@@ -42,19 +35,19 @@ public class UserController {
 //    @Service: 주방 요리사로 채용
 
     @PostMapping
-    public UserResponseDto create(@RequestBody UserRequestDto req) {
-        return userService.create(req);
+    public ResponseEntity<UserResponseDto> create(@RequestBody UserRequestDto req) {
+        UserResponseDto user = userService.create(req);
+        return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponseDto> update(@PathVariable Long id, @RequestBody UserRequestDto req) {
-        UserResponseDto user = userService.update(id, req);
-        return user == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(user);
+    public UserResponseDto update(@PathVariable Long id, @RequestBody UserRequestDto req) {
+        return userService.update(id, req);
     } // null이면 404, 성공이면 200
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        boolean deleted = userService.delete(id);
-        return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+        userService.delete(id);                       // 1. 지우기 (없으면 여기서 예외 → 404)
+        return ResponseEntity.noContent().build();
     }
 }

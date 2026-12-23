@@ -32,7 +32,7 @@
 
     // GET /users 로 목록을 받아 화면을 다시 그림
     async function loadUsers() {
-      const res = await fetch('/users');
+      const res = await fetch('/api/users');
       const users = await res.json();
       list.replaceChildren(...users.map(u => {
         const li = document.createElement('li');
@@ -47,7 +47,7 @@
       e.preventDefault(); // form 기본 동작(페이지 새로고침) 막기
       message.textContent = '';
       try {
-        const res = await fetch('/users', {
+        const res = await fetch('/api/users', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
