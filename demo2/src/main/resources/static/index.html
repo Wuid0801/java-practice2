@@ -9,8 +9,11 @@
     form { display: flex; gap: 8px; }
     input { padding: 8px; flex: 1; min-width: 0; }
     button { padding: 8px 16px; cursor: pointer; }
+    #post-form { flex-direction: column; }
+    textarea { padding: 8px; min-height: 100px; font: inherit; resize: vertical; }
+    #post-list p { margin: 4px 0 0; white-space: pre-wrap; }
     li { padding: 6px 0; border-bottom: 1px solid #eee; }
-    #message { color: crimson; min-height: 1.2em; }
+    #message, #post-message { color: crimson; min-height: 1.2em; }
   </style>
 </head>
 <body>
@@ -24,6 +27,17 @@
   <p id="message"></p>
 
   <ul id="user-list"></ul>
+
+  <h1>게시글</h1>
+
+  <form id="post-form">
+    <input id="title" placeholder="제목" aria-label="제목" required>
+    <textarea id="content" placeholder="본문" aria-label="본문" required></textarea>
+    <button type="submit">게시글 등록</button>
+  </form>
+  <p id="post-message"></p>
+
+  <ul id="post-list"></ul>
 
   <script>
     const form = document.getElementById('user-form');
@@ -69,6 +83,67 @@
     });
 
     loadUsers().catch(() => { message.textContent = '서버에 연결할 수 없어요'; });
+
+    // ===== 게시글 =====
+    const postForm = document.getElementById('post-form');
+    const postList = document.getElementById('post-list');
+    const postMessage = document.getElementById('post-message');
+
+    // 이 브라우저를 구분하는 토큰. 처음 한 번만 만들고 이후엔 저장된 값을 씀
+    function getClientToken() {
+      let token = localStorage.getItem('clientToken');
+      if (!token) {
+        token = crypto.randomUUID();
+        localStorage.setItem('clientToken', token);
+      }
+      return token;
+    }
+
+    // GET /api/posts
+    async function loadPosts() {
+      const res = await fetch('/api/posts');
+      if (!res.ok) {
+        postMessage.textContent = `게시글 목록을 불러오지 못했어요 (${res.status})`;
+        return;
+      }
+      const posts = await res.json();
+      postList.replaceChildren(...posts.map(p => {
+        const li = document.createElement('li');
+        const title = document.createElement('strong');
+        title.textContent = `#${p.id} ${p.title}`;
+        const content = document.createElement('p');
+        content.textContent = p.content;
+        li.append(title, content);
+        return li;
+      }));
+    }
+
+    // 등록 버튼 → POST /api/posts
+    postForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      postMessage.textContent = '';
+      try {
+        const res = await fetch('/api/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Client-Token': getClientToken() },
+          body: JSON.stringify({
+            title: document.getElementById('title').value,
+            content: document.getElementById('content').value,
+          }),
+        });
+        if (!res.ok) {
+          const error = await res.json();
+          postMessage.textContent = error.detail ?? `등록 실패 (${res.status})`;
+          return;
+        }
+        postForm.reset();
+        await loadPosts();
+      } catch {
+        postMessage.textContent = '서버에 연결할 수 없어요';
+      }
+    });
+
+    loadPosts().catch(() => { postMessage.textContent = '서버에 연결할 수 없어요'; });
   </script>
 </body>
 </html>
