@@ -4,6 +4,7 @@ package com.example.demo2.controller;
 import com.example.demo2.dto.UserRequestDto;
 import com.example.demo2.dto.UserResponseDto;
 import com.example.demo2.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,13 +36,13 @@ public class UserController {
 //    @Service: 주방 요리사로 채용
 
     @PostMapping
-    public ResponseEntity<UserResponseDto> create(@RequestBody UserRequestDto req) {
+    public ResponseEntity<UserResponseDto> create(@Valid @RequestBody UserRequestDto req) {
         UserResponseDto user = userService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
     @PutMapping("/{id}")
-    public UserResponseDto update(@PathVariable Long id, @RequestBody UserRequestDto req) {
+    public UserResponseDto update(@PathVariable Long id,@Valid @RequestBody UserRequestDto req) {
         return userService.update(id, req);
     } // null이면 404, 성공이면 200
 

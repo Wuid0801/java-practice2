@@ -56,7 +56,9 @@
           }),
         });
         if (!res.ok) {
-          message.textContent = `등록 실패 (${res.status})`;
+          const error = await res.json();
+          // detail: GlobalExceptionHandler가 담아 준 메시지
+          message.textContent = error.detail ?? `등록 실패 (${res.status})`;
           return;
         }
         form.reset();
