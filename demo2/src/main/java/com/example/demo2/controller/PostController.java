@@ -29,13 +29,15 @@ public class PostController {
     }
 
     @GetMapping
-    public List<PostsResponseDto> findAll() {
-        return postService.findAll();
+    public List<PostsResponseDto> findAll(@RequestHeader(value = "X-Client-Token", required = false) String clientToken) {
+        return postService.findAll(clientToken);
     }
 
     @GetMapping("/{id}")
-    public PostsResponseDto findOne(@PathVariable String id) {
-        return postService.findOne(id);
+    public PostsResponseDto findOne(
+            @PathVariable String id,                                                          // 받는 값 1
+            @RequestHeader(value = "X-Client-Token", required = false) String clientToken) {  // 받는 값 2
+        return postService.findOne(id, clientToken);
     }
 
     @PutMapping("/{id}")

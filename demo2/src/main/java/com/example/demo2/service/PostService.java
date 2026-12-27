@@ -22,18 +22,18 @@ public class PostService {
         String id = UUID.randomUUID().toString();
         Posts posts = new Posts(id, req.title(), req.content(), clientToken);
         store.put(id, posts);
-        return PostsResponseDto.from(posts);
+        return PostsResponseDto.from(posts, clientToken);
     }
-    public List<PostsResponseDto> findAll() {
+    public List<PostsResponseDto> findAll(String clientToken) {
         System.out.println("요청 처리 객체: " + this.hashCode());
-        return store.values().stream().map(PostsResponseDto::from).toList();
+        return store.values().stream().map(post -> PostsResponseDto.from(post, clientToken)).toList();
     }
 
     // store에서 특정 데이터 찾기
-    public PostsResponseDto findOne(String id) {
+    public PostsResponseDto findOne(String id, String clientToken) {
         Posts post = store.get(id);
         if(post == null) throw new PostNotFoundException(id);
-        return PostsResponseDto.from(post);
+        return PostsResponseDto.from(post, clientToken);
     }
 
     // 업데이트
@@ -43,7 +43,7 @@ public class PostService {
         if (!post.clientToken().equals(clientToken)) throw new PostForbiddenException();
         Posts updated = new Posts(id, req.title(), req.content(), post.clientToken());
         store.put(id, updated);
-        return PostsResponseDto.from(updated);
+        return PostsResponseDto.from(updated, clientToken);
     }
 
     //삭제
