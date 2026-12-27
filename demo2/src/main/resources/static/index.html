@@ -33,7 +33,8 @@
   <form id="post-form">
     <input id="title" placeholder="제목" aria-label="제목" required>
     <textarea id="content" placeholder="본문" aria-label="본문" required></textarea>
-    <button type="submit">게시글 등록</button>
+    <button type="submit" id="post-submit">게시글 등록</button>
+    <button type="button" id="post-cancel" hidden>수정 취소</button>
   </form>
   <p id="post-message"></p>
 
@@ -88,6 +89,54 @@
     const postForm = document.getElementById('post-form');
     const postList = document.getElementById('post-list');
     const postMessage = document.getElementById('post-message');
+    const postSubmit = document.getElementById('post-submit');
+    const postCancel = document.getElementById('post-cancel');
+    let editingId = null; // 수정 중인 글의 id. null이면 새 글 등록
+
+    function setEditing(post) {
+      editingId = post ? post.id : null;
+      document.getElementById('title').value = post ? post.title : '';
+      document.getElementById('content').value = post ? post.content : '';
+      postSubmit.textContent = post ? '수정 저장' : '게시글 등록';
+      postCancel.hidden = !post;
+      postMessage.textContent = '';
+    }
+    postCancel.addEventListener('click', () => setEditing(null));
+
+    // 수정 버튼: 내 글이 아니면 수정 화면을 열지 않고 안내만 함
+    function startEdit(post) {
+      setEditing(post.mine === false ? null : post);
+      if (post.mine === false) postMessage.textContent = '글쓴이만 수정할 수 있어요';
+    }
+
+    function makeButton(text, onClick) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.addEventListener('click', onClick);
+      return button;
+    }
+
+    // 삭제 버튼 → DELETE /api/posts/{id}
+    async function deletePost(id) {
+      postMessage.textContent = '';
+      try {
+        const res = await fetch(`/api/posts/${id}`, {
+          method: 'DELETE',
+          headers: { 'X-Client-Token': getClientToken() },
+        });
+        if (!res.ok) {
+          const error = await res.json();
+          postMessage.textContent = error.detail ?? `삭제 실패 (${res.status})`;
+          return;
+        }
+        // 204는 본문이 없어서 res.json()을 부르지 않음
+        if (editingId === id) setEditing(null);
+        await loadPosts();
+      } catch {
+        postMessage.textContent = '서버에 연결할 수 없어요';
+      }
+    }
 
     // 이 브라우저를 구분하는 토큰. 처음 한 번만 만들고 이후엔 저장된 값을 씀
     function getClientToken() {
@@ -101,7 +150,9 @@
 
     // GET /api/posts
     async function loadPosts() {
-      const res = await fetch('/api/posts');
+      const res = await fetch('/api/posts', {
+        headers: { 'X-Client-Token': getClientToken() }, // 서버가 내 글인지(mine) 판단하는 데 씀
+      });
       if (!res.ok) {
         postMessage.textContent = `게시글 목록을 불러오지 못했어요 (${res.status})`;
         return;
@@ -113,18 +164,20 @@
         title.textContent = `#${p.id} ${p.title}`;
         const content = document.createElement('p');
         content.textContent = p.content;
-        li.append(title, content);
+        li.append(title, content,
+          makeButton('수정', () => startEdit(p)),
+          makeButton('삭제', () => deletePost(p.id)));
         return li;
       }));
     }
 
-    // 등록 버튼 → POST /api/posts
+    // 새 글이면 POST /api/posts, 수정 중이면 PUT /api/posts/{id}
     postForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       postMessage.textContent = '';
       try {
-        const res = await fetch('/api/posts', {
-          method: 'POST',
+        const res = await fetch(editingId ? `/api/posts/${editingId}` : '/api/posts', {
+          method: editingId ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Client-Token': getClientToken() },
           body: JSON.stringify({
             title: document.getElementById('title').value,
@@ -133,10 +186,10 @@
         });
         if (!res.ok) {
           const error = await res.json();
-          postMessage.textContent = error.detail ?? `등록 실패 (${res.status})`;
+          postMessage.textContent = error.detail ?? `저장 실패 (${res.status})`;
           return;
         }
-        postForm.reset();
+        setEditing(null);
         await loadPosts();
       } catch {
         postMessage.textContent = '서버에 연결할 수 없어요';

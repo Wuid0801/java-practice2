@@ -29,7 +29,23 @@ public class PostController {
     }
 
     @GetMapping
-    public List<PostsResponseDto> findAll(){
+    public List<PostsResponseDto> findAll() {
         return postService.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public PostsResponseDto findOne(@PathVariable String id) {
+        return postService.findOne(id);
+    }
+
+    @PutMapping("/{id}")
+    public PostsResponseDto update(@PathVariable String id, @Valid @RequestBody PostsRequestDto req, @RequestHeader("X-Client-Token") String clientToken) {
+        return postService.update(id, req, clientToken);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id,  @RequestHeader("X-Client-Token") String clientToken) {
+        postService.delete(id, clientToken);                       // 1. 지우기 (없으면 여기서 예외 → 404)
+        return ResponseEntity.noContent().build();
     }
 }
