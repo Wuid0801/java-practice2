@@ -35,18 +35,18 @@ public class PostController {
 
     @GetMapping("/{id}")
     public PostsResponseDto findOne(
-            @PathVariable String id,                                                          // 받는 값 1
+            @PathVariable Long id,                                                          // 받는 값 1
             @RequestHeader(value = "X-Client-Token", required = false) String clientToken) {  // 받는 값 2
         return postService.findOne(id, clientToken);
     }
 
     @PutMapping("/{id}")
-    public PostsResponseDto update(@PathVariable String id, @Valid @RequestBody PostsRequestDto req, @RequestHeader("X-Client-Token") String clientToken) {
+    public PostsResponseDto update(@PathVariable Long id, @Valid @RequestBody PostsRequestDto req, @RequestHeader("X-Client-Token") String clientToken) {
         return postService.update(id, req, clientToken);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable String id,  @RequestHeader("X-Client-Token") String clientToken) {
+    public ResponseEntity<Void> delete(@PathVariable Long id,  @RequestHeader("X-Client-Token") String clientToken) {
         postService.delete(id, clientToken);                       // 1. 지우기 (없으면 여기서 예외 → 404)
         return ResponseEntity.noContent().build();
     }

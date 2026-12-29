@@ -10,6 +10,7 @@
     input { padding: 8px; flex: 1; min-width: 0; }
     button { padding: 8px 16px; cursor: pointer; }
     #post-form { flex-direction: column; }
+    select { padding: 8px; }
     textarea { padding: 8px; min-height: 100px; font: inherit; resize: vertical; }
     #post-list p { margin: 4px 0 0; white-space: pre-wrap; }
     li { padding: 6px 0; border-bottom: 1px solid #eee; }
@@ -31,6 +32,7 @@
   <h1>게시글</h1>
 
   <form id="post-form">
+    <select id="author" aria-label="작성자" required></select>
     <input id="title" placeholder="제목" aria-label="제목" required>
     <textarea id="content" placeholder="본문" aria-label="본문" required></textarea>
     <button type="submit" id="post-submit">게시글 등록</button>
@@ -49,6 +51,11 @@
     async function loadUsers() {
       const res = await fetch('/api/users');
       const users = await res.json();
+      // 게시글 작성자 목록도 같이 갱신. 고른 사람은 유지함
+      const author = document.getElementById('author');
+      const selected = author.value;
+      author.replaceChildren(new Option('작성자 선택', ''), ...users.map(u => new Option(u.name, u.id)));
+      author.value = users.some(u => String(u.id) === selected) ? selected : '';
       list.replaceChildren(...users.map(u => {
         const li = document.createElement('li');
         // textContent: 입력값을 HTML로 해석하지 않아서 <script> 같은 걸 넣어도 안전
@@ -161,7 +168,7 @@
       postList.replaceChildren(...posts.map(p => {
         const li = document.createElement('li');
         const title = document.createElement('strong');
-        title.textContent = `#${p.id} ${p.title}`;
+        title.textContent = `#${p.id} ${p.title} - ${p.author}`;
         const content = document.createElement('p');
         content.textContent = p.content;
         li.append(title, content,
@@ -182,6 +189,7 @@
           body: JSON.stringify({
             title: document.getElementById('title').value,
             content: document.getElementById('content').value,
+            userId: Number(document.getElementById('author').value) || null,
           }),
         });
         if (!res.ok) {
